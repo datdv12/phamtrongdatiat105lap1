@@ -1,0 +1,60 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+
+# --- BÀI 1: KHÁM PHÁ DỮ LIỆU
+file_path = 'ITA105_Lab_1.csv'
+df = pd.read_csv(file_path)
+
+print("--- BÀI 1: KHÁM PHÁ DỮ LIỆU ---")
+print(f"Kích thước: {df.shape}")
+print("\nThống kê mô tả:\n", df.describe())
+print("\nGiá trị thiếu:\n", df.isnull().sum())
+
+# --- BÀI 2: XỬ LÝ DỮ LIỆU THIẾU ---
+print("\n--- BÀI 2: XỬ LÝ DỮ LIỆU THIẾU ---")
+# Điền giá trị thiếu cho các cột số bằng Median
+df_filled = df.fillna(df.select_dtypes(include=['number']).median())
+# So sánh với phương pháp dropna()
+df_dropped = df.dropna()
+print(f"Số dòng ban đầu: {len(df)}")
+print(f"Số dòng sau khi điền Median: {len(df_filled)}")
+print(f"Số dòng sau khi dùng dropna(): {len(df_dropped)}")
+
+# --- BÀI 3: XỬ LÝ DỮ LIỆU LỖI ---
+print("\n--- BÀI 3: XỬ LÝ DỮ LIỆU LỖI ---")
+# Tự động tìm cột giá (Price hoặc median_house_value)
+target_col = 'median_house_value' if 'median_house_value' in df.columns else (
+             'Price' if 'Price' in df.columns else df.select_dtypes(include=['number']).columns[-1])
+
+# Xử lý giá trị bất hợp lý (giả sử giá phải lớn hơn 0)
+df = df[df[target_col] > 0]
+print(f"Đã lọc dữ liệu dựa trên cột: {target_col}")
+
+# --- BÀI 4: LÀM MƯỢT DỮ LIỆU ---
+print("\n--- BÀI 4: LÀM MƯỢT DỮ LIỆU ---")
+# Áp dụng Moving Average (cửa sổ 10)
+df['Smoothed_Value'] = df[target_col].rolling(window=10).mean()
+
+# Vẽ biểu đồ
+plt.figure(figsize=(10, 4))
+plt.plot(df[target_col].values[:100], label='Dữ liệu gốc', alpha=0.4)
+plt.plot(df['Smoothed_Value'].values[:100], label='Làm mượt (Moving Average)', color='red')
+plt.title('So sánh trước và sau khi làm mượt')
+plt.legend()
+plt.show()
+
+# --- BÀI 5: CHUẨN HÓA DỮ LIỆU ---
+print("\n--- BÀI 5: CHUẨN HÓA DỮ LIỆU ---")
+# 1. Chuyển Category thành chữ thường (nếu có cột Category)
+if 'ocean_proximity' in df.columns:
+    df['ocean_proximity'] = df['ocean_proximity'].str.lower()
+    print("- Đã chuyển ocean_proximity sang chữ thường.")
+
+# 2. Chuyển đổi đơn vị (giả sử USD sang VND)
+df['Price_VND'] = df[target_col] * 25400
+print("- Đã tạo cột Price_VND (chuẩn hóa đơn vị).")
+
+# --- BÀI 6: GIẢNG VIÊN MỞ RỘNG ---
+print("\n--- BÀI 6: MỞ RỘNG ---")
+# Tính giá trung bình của 5 khu vực đầu tiên
+print("Giá trị trung bình 5 dòng đầu:\n", df[target_col].head().mean())
